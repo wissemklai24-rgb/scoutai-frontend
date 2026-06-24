@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCOUT AI</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+  :root {
+    --black:#0a0a0f; --dark:#111118; --panel:#16161f; --border:#2a2a3a;
+    --green:#00ff88; --green-dim:#00ff8822; --blue:#4488ff; --blue-dim:#4488ff18;
+    --amber:#ffcc00; --red:#ff4455; --text:#e8e8f0; --muted:#6666aa; --radius:12px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--black);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+  header{display:flex;align-items:center;justify-content:space-between;padding:20px 32px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(10,10,15,.96);backdrop-filter:blur(12px);z-index:100;}
+  .logo{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:4px;color:var(--green);display:flex;align-items:center;gap:10px;}
+  .logo span{color:var(--text);}
+  .logo-dot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 2s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+  nav{display:flex;gap:4px;}
+  nav button{background:none;border:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;padding:8px 16px;border-radius:8px;cursor:pointer;transition:all .2s;}
+  nav button:hover{color:var(--text);background:var(--panel);}
+  nav button.active{color:var(--green);background:var(--green-dim);}
+  .page{display:none;animation:fadeIn .3s ease;}
+  .page.active{display:block;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .hero{padding:50px 32px 32px;text-align:center;}
+  .hero-tag{display:inline-block;font-size:11px;font-family:'JetBrains Mono',monospace;letter-spacing:3px;color:var(--green);background:var(--green-dim);border:1px solid var(--green);padding:4px 14px;border-radius:4px;margin-bottom:16px;}
+  .hero h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,6vw,80px);line-height:1;letter-spacing:2px;margin-bottom:8px;}
+  .hero h1 em{color:var(--green);font-style:normal;}
+  .hero p{color:var(--muted);font-size:15px;max-width:480px;margin:0 auto;}
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:0 32px 32px;}
+  .stat-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+  .stat-card:hover{border-color:var(--green);transform:translateY(-2px);}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--green),transparent);}
+  .stat-label{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;}
+  .stat-value{font-family:'Bebas Neue',sans-serif;font-size:40px;line-height:1;color:var(--green);}
+  .stat-sub{font-size:12px;color:var(--muted);margin-top:4px;}
+  .section-title{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;padding:0 32px 16px;color:var(--text);}
+  .section-title span{color:var(--green);}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:8px;border:none;font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;transition:all .2s;}
+  .btn-primary{background:var(--green);color:var(--black);}
+  .btn-primary:hover{background:#00dd77;transform:translateY(-1px);box-shadow:0 8px 24px #00ff8833;}
+  .btn-secondary{background:var(--panel);color:var(--text);border:1px solid var(--border);}
+  .btn-secondary:hover{border-color:var(--green);color:var(--green);}
+  .btn-danger{background:transparent;color:var(--red);border:1px solid var(--red);}
+  .btn-danger:hover{background:var(--red);color:white;}
+
+  /* Upload */
+  .upload-zone{margin:0 32px 32px;border:2px dashed var(--border);border-radius:var(--radius);padding:50px 40px;text-align:center;cursor:pointer;transition:all .3s;background:var(--panel);position:relative;}
+  .upload-zone:hover,.upload-zone.drag-over{border-color:var(--green);background:var(--green-dim);}
+  .upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .upload-icon{font-size:44px;margin-bottom:12px;}
+  .upload-zone h3{font-size:18px;font-weight:600;margin-bottom:6px;}
+  .upload-zone p{color:var(--muted);font-size:14px;}
+
+  /* Match cards */
+  .matches-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;padding:0 32px 32px;}
+  .match-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:all .25s;}
+  .match-card:hover{border-color:var(--green);transform:translateY(-2px);}
+  .match-card-top{padding:20px;display:flex;align-items:center;gap:14px;}
+  .match-icon{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--green-dim);flex-shrink:0;}
+  .match-info h3{font-size:15px;font-weight:700;}
+  .match-info span{font-size:12px;color:var(--muted);}
+  .match-score{margin-left:auto;font-family:'Bebas Neue',sans-serif;font-size:28px;}
+
+  /* Analysis */
+  .analysis-grid{display:grid;grid-template-columns:1fr 360px;gap:20px;padding:0 32px 32px;}
+  .video-panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  .video-placeholder{aspect-ratio:16/9;background:linear-gradient(135deg,#0d1117,#161b22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);}
+  .video-controls{padding:14px 16px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);flex-wrap:wrap;}
+  .tag-btn{padding:6px 12px;border-radius:6px;border:1px solid;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;transition:all .2s;font-family:'DM Sans',sans-serif;background:transparent;}
+  .tag-btn.goal{border-color:#ff6600;color:#ff6600;}
+  .tag-btn.goal:hover{background:#ff660022;}
+  .tag-btn.foul{border-color:var(--red);color:var(--red);}
+  .tag-btn.foul:hover{background:#ff445522;}
+  .tag-btn.key{border-color:var(--blue);color:var(--blue);}
+  .tag-btn.key:hover{background:var(--blue-dim);}
+  .analysis-sidebar{display:flex;flex-direction:column;gap:14px;}
+  .panel-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  .panel-card-header{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+  .panel-card-header h4{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+  .panel-card-body{padding:14px 18px;}
+  .ai-output{font-size:13px;line-height:1.7;color:var(--text);min-height:100px;}
+  .axes-list{display:flex;flex-direction:column;gap:8px;}
+  .axe-item{display:flex;gap:10px;padding:10px 12px;background:var(--black);border-radius:8px;border:1px solid var(--border);font-size:13px;}
+  .axe-num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--green);font-weight:700;flex-shrink:0;}
+  .event-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .event-item:last-child{border-bottom:none;}
+  .event-time{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);flex-shrink:0;width:36px;}
+  .event-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+  /* Players */
+  .players-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding:0 32px 32px;}
+  .player-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:all .25s;}
+  .player-card:hover{border-color:var(--green);transform:translateY(-2px);}
+  .player-card-top{padding:20px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border);}
+  .avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:18px;flex-shrink:0;border:2px solid var(--border);}
+  .player-info h3{font-size:15px;font-weight:700;}
+  .player-info span{font-size:12px;color:var(--muted);}
+  .player-number{margin-left:auto;font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--border);}
+  .player-stats{padding:14px 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .mini-stat{text-align:center;}
+  .mini-stat-val{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--green);}
+  .mini-stat-lbl{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-top:2px;}
+  .player-form{padding:10px 20px 14px;display:flex;gap:4px;align-items:center;}
+  .form-label{font-size:11px;color:var(--muted);letter-spacing:1px;margin-right:8px;}
+  .form-dot{width:10px;height:10px;border-radius:50%;}
+
+  /* Program */
+  .program-layout{display:grid;grid-template-columns:240px 1fr;gap:20px;padding:0 32px 32px;}
+  .player-list-sidebar{display:flex;flex-direction:column;gap:8px;}
+  .player-list-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s;font-size:13px;}
+  .player-list-item:hover,.player-list-item.active{border-color:var(--green);background:var(--green-dim);color:var(--green);}
+  .avatar-sm{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-family:'Bebas Neue',sans-serif;flex-shrink:0;}
+  .program-main{display:flex;flex-direction:column;gap:14px;}
+  .week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;}
+  .day-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .day-card.has-session{border-color:var(--blue);}
+  .day-header{padding:8px;text-align:center;border-bottom:1px solid var(--border);}
+  .day-name{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+  .day-num{font-family:'Bebas Neue',sans-serif;font-size:20px;line-height:1;margin-top:2px;}
+  .day-body{padding:8px;}
+  .session-tag{display:inline-block;font-size:10px;letter-spacing:1px;padding:2px 6px;border-radius:4px;font-weight:700;margin-bottom:4px;}
+  .tag-physical{background:#ff660020;color:#ff9944;border:1px solid #ff6600;}
+  .tag-tactical{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue);}
+  .tag-technical{background:var(--green-dim);color:var(--green);border:1px solid var(--green);}
+  .tag-rest{background:transparent;color:var(--muted);border:1px solid var(--border);}
+  .session-items{font-size:10px;color:var(--muted);line-height:1.5;}
+
+  /* Sequences */
+  .sequences-list{padding:0 32px 32px;display:flex;flex-direction:column;gap:12px;}
+  .sequence-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:grid;grid-template-columns:110px 1fr auto;align-items:center;transition:all .2s;}
+  .sequence-card:hover{border-color:var(--green);}
+  .seq-thumb{width:110px;aspect-ratio:16/9;background:linear-gradient(135deg,#0d1117,#161b22);display:flex;align-items:center;justify-content:center;font-size:24px;}
+  .seq-info{padding:14px 18px;}
+  .seq-info h4{font-size:14px;font-weight:600;margin-bottom:4px;}
+  .seq-info p{font-size:12px;color:var(--muted);}
+  .seq-meta{padding:14px 18px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;}
+  .seq-badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;}
+  .modal-overlay.open{display:flex;animation:fadeIn .2s ease;}
+  .modal{background:var(--dark);border:1px solid var(--border);border-radius:16px;width:100%;max-width:600px;max-height:85vh;overflow-y:auto;}
+  .modal-header{padding:24px 28px 0;display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;}
+  .modal-header h3{font-size:20px;font-weight:700;}
+  .modal-close{width:30px;height:30px;border-radius:8px;background:var(--panel);border:1px solid var(--border);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+  .modal-close:hover{border-color:var(--red);color:var(--red);}
+  .modal-body{padding:0 28px 28px;}
+  .perf-bars{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+  .perf-bar-row{display:flex;align-items:center;gap:12px;font-size:13px;}
+  .perf-bar-label{width:100px;color:var(--muted);flex-shrink:0;}
+  .perf-bar-track{flex:1;height:6px;background:var(--border);border-radius:3px;}
+  .perf-bar-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+  .perf-bar-val{width:32px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--green);}
+  .tabs{display:flex;gap:4px;margin-bottom:16px;}
+  .tab-btn{padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;}
+  .tab-btn.active{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+  .reco-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;margin:4px;border:1px solid;}
+  .reco-tag.improve{border-color:var(--red);color:var(--red);background:#ff445510;}
+  .reco-tag.maintain{border-color:var(--amber);color:var(--amber);background:#ffcc0010;}
+  .reco-tag.strength{border-color:var(--green);color:var(--green);background:var(--green-dim);}
+  .form-row{margin-bottom:14px;}
+  .form-label-text{display:block;font-size:11px;letter-spacing:1px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;}
+  .form-input,.form-textarea,.form-select{width:100%;background:var(--black);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;transition:border-color .2s;outline:none;}
+  .form-input:focus,.form-textarea:focus,.form-select:focus{border-color:var(--green);}
+  .form-textarea{resize:vertical;min-height:70px;}
+  .form-select option{background:var(--dark);}
+  .generate-box{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:40px;text-align:center;}
+  .generate-box h3{font-size:18px;font-weight:600;margin-bottom:8px;}
+  .generate-box p{color:var(--muted);font-size:14px;margin-bottom:20px;}
+
+  /* Upload progress */
+  .progress-bar{height:4px;background:var(--border);border-radius:2px;margin-top:8px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--green);border-radius:2px;transition:width .3s;width:0%;}
+
+  /* Spinner */
+  .spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading-row{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;padding:20px;}
+
+  /* Toast */
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--panel);border:1px solid var(--green);border-radius:10px;padding:12px 18px;font-size:14px;color:var(--text);z-index:9999;transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);}
+  .toast.show{transform:translateY(0);opacity:1;}
+
+  @media(max-width:900px){
+    .stats-row{grid-template-columns:repeat(2,1fr);}
+    .analysis-grid{grid-template-columns:1fr;}
+    .program-layout{grid-template-columns:1fr;}
+    .week-grid{grid-template-columns:repeat(4,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<!-- IMPORTANT: Replace this URL after Railway deployment -->
+<script>
+  const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:8000'
+    : 'https://scoutai-backend-production.up.railway.app';
+</script>
+
+<header>
+  <div class="logo"><div class="logo-dot"></div>SCOUT<span>AI</span></div>
+  <nav>
+    <button class="active" onclick="showPage('dashboard',this)">📊 Dashboard</button>
+    <button onclick="showPage('analyse',this)">🎬 Analyse</button>
+    <button onclick="showPage('joueurs',this)">👥 Joueurs</button>
+    <button onclick="showPage('programme',this)">📋 Programme</button>
+    <button onclick="showPage('sequences',this)">✂️ Séquences</button>
+  </nav>
+</header>
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page active">
+  <div class="hero">
+    <div class="hero-tag">⚡ POWERED BY AI</div>
+    <h1>ANALYSE MATCH<br><em>NIVEAU PRO</em></h1>
+    <p>Filmez, analysez, progressez. La plateforme des académies de haut niveau.</p>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Matchs analysés</div><div class="stat-value" id="s-matchs">–</div></div>
+    <div class="stat-card"><div class="stat-label">Joueurs suivis</div><div class="stat-value" id="s-joueurs">–</div></div>
+    <div class="stat-card"><div class="stat-label">Séquences</div><div class="stat-value" id="s-seqs">–</div></div>
+    <div class="stat-card"><div class="stat-label">Événements taguées</div><div class="stat-value" id="s-events">–</div></div>
+  </div>
+
+  <div class="section-title">🎬 IMPORTER UN <span>MATCH</span></div>
+  <div class="upload-zone" id="dropZone">
+    <input type="file" id="fileVideoHome" accept="video/*" onchange="handleHomeUpload(event)">
+    <div class="upload-icon">⬆️</div>
+    <h3>Déposer la vidéo du match ici</h3>
+    <p>MP4, MOV, AVI — La vidéo sera uploadée sur le cloud</p>
+    <div class="progress-bar" id="homeProgress" style="display:none"><div class="progress-fill" id="homeProgressFill"></div></div>
+  </div>
+
+  <div class="section-title">📅 DERNIERS <span>MATCHS</span></div>
+  <div class="matches-grid" id="matchesGrid"><div class="loading-row"><div class="spinner"></div> Chargement...</div></div>
+</div>
+
+<!-- ANALYSE -->
+<div id="page-analyse" class="page">
+  <div class="hero" style="padding-bottom:24px">
+    <div class="hero-tag">🎬 ANALYSE VIDÉO</div>
+    <h1 style="font-size:clamp(32px,5vw,60px)">ANALYSE <em>MATCH</em></h1>
+  </div>
+
+  <!-- Match selector -->
+  <div style="padding:0 32px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <select class="form-select" id="matchSelector" style="max-width:300px" onchange="loadMatch(this.value)">
+      <option value="">— Sélectionner un match —</option>
+    </select>
+    <button class="btn btn-primary" onclick="openAddMatch()">+ Nouveau match</button>
+  </div>
+
+  <div class="analysis-grid">
+    <div class="video-panel">
+      <div id="videoContainer">
+        <div class="video-placeholder">
+          <div style="font-size:48px">🎬</div>
+          <p>Sélectionnez un match ou importez une vidéo</p>
+        </div>
+      </div>
+      <div class="video-controls">
+        <input type="file" id="fileVideoAnalyse" accept="video/*" style="display:none" onchange="uploadMatchVideo(event)">
+        <button class="btn btn-secondary" style="padding:8px 12px;font-size:12px" onclick="document.getElementById('fileVideoAnalyse').click()">⬆️ Uploader vidéo</button>
+        <div id="uploadProgress" style="flex:1;display:none">
+          <div class="progress-bar"><div class="progress-fill" id="uploadProgressFill"></div></div>
+        </div>
+        <button class="tag-btn goal" onclick="addEvent('⚽ But','#ff6600')">BUT</button>
+        <button class="tag-btn foul" onclick="addEvent('🟥 Faute','#ff4455')">FAUTE</button>
+        <button class="tag-btn key" onclick="addEvent('⭐ Phase clé','#4488ff')">CLÉ</button>
+      </div>
+    </div>
+
+    <div class="analysis-sidebar">
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h4>🤖 Analyse IA</h4>
+          <button class="btn btn-primary" style="padding:5px 10px;font-size:12px" onclick="runAIAnalysis()">Analyser</button>
+        </div>
+        <div class="panel-card-body">
+          <div class="ai-output" id="aiOutput"><span style="color:var(--muted);font-size:13px">Sélectionnez un match puis cliquez sur Analyser.</span></div>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-card-header"><h4>📌 Axes d'amélioration</h4><span style="font-size:11px;color:var(--green);font-family:monospace" id="axesCount">0</span></div>
+        <div class="panel-card-body"><div class="axes-list" id="axesList"><span style="color:var(--muted);font-size:13px">Aucun axe pour l'instant.</span></div></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-card-header"><h4>🕐 Événements</h4></div>
+        <div class="panel-card-body"><div id="eventsList"><span style="color:var(--muted);font-size:13px">Aucun événement.</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:0 32px 32px;display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn btn-primary" onclick="showToast('📊 Présentation lancée')">📊 Présenter à l'entraîneur</button>
+    <button class="btn btn-secondary" onclick="showPage('sequences',document.querySelectorAll('nav button')[4])">✂️ Créer séquences</button>
+  </div>
+</div>
+
+<!-- JOUEURS -->
+<div id="page-joueurs" class="page">
+  <div class="hero" style="padding-bottom:24px">
+    <div class="hero-tag">👥 EFFECTIF</div>
+    <h1 style="font-size:clamp(32px,5vw,60px)">SUIVI <em>JOUEURS</em></h1>
+  </div>
+  <div style="padding:0 32px 16px;display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn btn-primary" onclick="openAddPlayer()">+ Ajouter joueur</button>
+    <button class="btn btn-secondary" id="f-all" onclick="filterPlayers('all')" style="border-color:var(--green);color:var(--green)">Tous</button>
+    <button class="btn btn-secondary" id="f-att" onclick="filterPlayers('att')">Attaquants</button>
+    <button class="btn btn-secondary" id="f-mil" onclick="filterPlayers('mil')">Milieux</button>
+    <button class="btn btn-secondary" id="f-def" onclick="filterPlayers('def')">Défenseurs</button>
+  </div>
+  <div class="players-grid" id="playersGrid"><div class="loading-row"><div class="spinner"></div> Chargement...</div></div>
+</div>
+
+<!-- PROGRAMME -->
+<div id="page-programme" class="page">
+  <div class="hero" style="padding-bottom:24px">
+    <div class="hero-tag">📋 ENTRAÎNEMENT</div>
+    <h1 style="font-size:clamp(32px,5vw,60px)">PROGRAMME <em>PERSONNALISÉ</em></h1>
+  </div>
+  <div class="program-layout">
+    <div>
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:10px;text-transform:uppercase">Joueur</div>
+      <div class="player-list-sidebar" id="programPlayerList"></div>
+    </div>
+    <div class="program-main" id="programMain">
+      <div class="generate-box">
+        <div style="font-size:44px;margin-bottom:12px">🤖</div>
+        <h3>Programme IA personnalisé</h3>
+        <p>Sélectionnez un joueur pour générer son programme basé sur ses performances.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEQUENCES -->
+<div id="page-sequences" class="page">
+  <div class="hero" style="padding-bottom:24px">
+    <div class="hero-tag">✂️ SÉQUENÇAGE</div>
+    <h1 style="font-size:clamp(32px,5vw,60px)">VIDÉO <em>CLIPS</em></h1>
+  </div>
+  <div style="padding:0 32px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <p style="color:var(--muted);font-size:14px">Clips prêts à présenter aux joueurs</p>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="openNewSequence()">+ Nouvelle séquence</button>
+      <button class="btn btn-secondary" onclick="showToast('▶ Présentation lancée')">▶ Tout présenter</button>
+    </div>
+  </div>
+  <div class="sequences-list" id="sequencesList"><div class="loading-row"><div class="spinner"></div> Chargement...</div></div>
+</div>
+
+<!-- MODAL JOUEUR -->
+<div class="modal-overlay" id="playerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div><h3 id="modalPlayerName">—</h3><span style="color:var(--muted);font-size:13px" id="modalPlayerRole">—</span></div>
+      <button class="modal-close" onclick="closeModal('playerModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('perf',this)">📊 Performance</button>
+        <button class="tab-btn" onclick="switchTab('reco',this)">🤖 Recommandations IA</button>
+      </div>
+      <div id="tab-perf">
+        <div class="perf-bars" id="perfBars"></div>
+      </div>
+      <div id="tab-reco" style="display:none">
+        <div id="recoContainer"><span style="color:var(--muted);font-size:13px">Cliquez sur "Générer" pour obtenir les recommandations IA.</span></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="btn btn-primary" onclick="generatePlayerReco()">🤖 Générer recommandations</button>
+        <button class="btn btn-secondary" onclick="showPage('programme',document.querySelectorAll('nav button')[3]);closeModal('playerModal')">📋 Voir programme</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ADD PLAYER -->
+<div class="modal-overlay" id="addPlayerModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Ajouter un joueur</h3><button class="modal-close" onclick="closeModal('addPlayerModal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label class="form-label-text">Nom complet</label><input class="form-input" id="newName" placeholder="Mohamed Ben Ali"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-row"><label class="form-label-text">Poste</label>
+          <select class="form-select" id="newPos">
+            <option value="Gardien">Gardien</option>
+            <option value="Défenseur central">Défenseur central</option>
+            <option value="Latéral">Latéral</option>
+            <option value="Milieu défensif">Milieu défensif</option>
+            <option value="Milieu offensif">Milieu offensif</option>
+            <option value="Ailier">Ailier</option>
+            <option value="Avant-centre">Avant-centre</option>
+          </select>
+        </div>
+        <div class="form-row"><label class="form-label-text">Numéro</label><input class="form-input" id="newNum" type="number" min="1" max="99" placeholder="10"></div>
+      </div>
+      <div class="form-row"><label class="form-label-text">Notes</label><textarea class="form-textarea" id="newNotes" placeholder="Points forts, axes de travail..."></textarea></div>
+      <button class="btn btn-primary" onclick="saveNewPlayer()" style="width:100%">✅ Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ADD MATCH -->
+<div class="modal-overlay" id="addMatchModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Nouveau match</h3><button class="modal-close" onclick="closeModal('addMatchModal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label class="form-label-text">Adversaire</label><input class="form-input" id="mTitle" placeholder="vs FC Atlas"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-row"><label class="form-label-text">Score</label><input class="form-input" id="mScore" placeholder="2-1"></div>
+        <div class="form-row"><label class="form-label-text">Date</label><input class="form-input" id="mDate" type="date"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-row"><label class="form-label-text">Compétition</label><input class="form-input" id="mComp" placeholder="Championnat"></div>
+        <div class="form-row"><label class="form-label-text">Possession %</label><input class="form-input" id="mPoss" type="number" min="0" max="100" placeholder="55"></div>
+      </div>
+      <button class="btn btn-primary" onclick="saveMatch()" style="width:100%">✅ Créer le match</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SEQUENCE -->
+<div class="modal-overlay" id="seqModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Nouvelle séquence</h3><button class="modal-close" onclick="closeModal('seqModal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label class="form-label-text">Titre</label><input class="form-input" id="seqTitle" placeholder="Phase de pressing 67'"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-row"><label class="form-label-text">Début (mm:ss)</label><input class="form-input" id="seqStart" placeholder="01:05"></div>
+        <div class="form-row"><label class="form-label-text">Fin (mm:ss)</label><input class="form-input" id="seqEnd" placeholder="01:23"></div>
+      </div>
+      <div class="form-row"><label class="form-label-text">Catégorie</label>
+        <select class="form-select" id="seqCat">
+          <option>Phase offensive</option><option>Phase défensive</option>
+          <option>Transition</option><option>Phase arrêtée</option>
+          <option>Erreur à corriger</option><option>Bonne action</option>
+        </select>
+      </div>
+      <div class="form-row"><label class="form-label-text">Commentaire</label><textarea class="form-textarea" id="seqComment" placeholder="Ce que vous voulez expliquer..."></textarea></div>
+      <button class="btn btn-primary" onclick="saveSequence()" style="width:100%">✅ Créer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let players = [];
+let matches = [];
+let currentMatch = null;
+let currentPlayer = null;
+let selectedProgramPlayer = null;
+
+// ===== NAV =====
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='joueurs') loadPlayers();
+  if(id==='programme') loadProgramPage();
+  if(id==='sequences') loadSequences();
+  if(id==='analyse') loadMatchSelector();
+  if(id==='dashboard') loadDashboard();
+}
+
+// ===== API HELPER =====
+async function api(path, opts={}) {
+  try {
+    const r = await fetch(API + path, opts);
+    return await r.json();
+  } catch(e) {
+    console.error(e);
+    return null;
+  }
+}
+
+// ===== DASHBOARD =====
+async function loadDashboard() {
+  const [m, p, s] = await Promise.all([
+    api('/api/matches'), api('/api/players'), api('/api/sequences')
+  ]);
+  if(m) document.getElementById('s-matchs').textContent = m.length;
+  if(p) document.getElementById('s-joueurs').textContent = p.length;
+  if(s) document.getElementById('s-seqs').textContent = s.length;
+  document.getElementById('s-events').textContent = '–';
+
+  if(m) {
+    const grid = document.getElementById('matchesGrid');
+    if(!m.length) { grid.innerHTML = '<p style="padding:0 32px;color:var(--muted)">Aucun match encore. Importez votre premier match !</p>'; return; }
+    const scoreColor = sc => { const [a,b]=(sc||'0-0').split('-'); return parseInt(a)>parseInt(b)?'var(--green)':parseInt(a)<parseInt(b)?'var(--red)':'var(--amber)'; };
+    grid.innerHTML = m.map(match => `
+      <div class="match-card" onclick="openMatchInAnalyse(${match.id})">
+        <div class="match-card-top">
+          <div class="match-icon">⚽</div>
+          <div class="match-info"><h3>${match.title}</h3><span>${match.date||''} · ${match.competition||''}</span></div>
+          <div class="match-score" style="color:${scoreColor(match.score)}">${match.score||'–'}</div>
+        </div>
+      </div>
+    `).join('');
+    matches = m;
+  }
+}
+
+function openMatchInAnalyse(id) {
+  showPage('analyse', document.querySelectorAll('nav button')[1]);
+  setTimeout(() => loadMatch(id), 200);
+}
+
+// ===== MATCHES =====
+async function loadMatchSelector() {
+  matches = await api('/api/matches') || [];
+  const sel = document.getElementById('matchSelector');
+  sel.innerHTML = '<option value="">— Sélectionner un match —</option>' +
+    matches.map(m => `<option value="${m.id}">${m.title} (${m.score||'?'})</option>`).join('');
+}
+
+async function loadMatch(id) {
+  if(!id) return;
+  currentMatch = matches.find(m=>m.id==id) || await api('/api/matches').then(ms=>(matches=ms,ms.find(m=>m.id==id)));
+  if(!currentMatch) return;
+  document.getElementById('matchSelector').value = id;
+
+  // Video
+  const vc = document.getElementById('videoContainer');
+  if(currentMatch.video_url) {
+    vc.innerHTML = `<video src="${currentMatch.video_url}" controls style="width:100%;display:block;max-height:400px"></video>`;
+  } else {
+    vc.innerHTML = `<div class="video-placeholder"><div style="font-size:40px">🎬</div><p style="font-size:14px">${currentMatch.title} — Pas encore de vidéo</p><p style="font-size:12px;color:var(--muted);margin-top:4px">Uploadez la vidéo via le bouton ci-dessous</p></div>`;
+  }
+
+  // Analysis
+  if(currentMatch.ai_analysis) {
+    document.getElementById('aiOutput').innerHTML = `<p style="font-size:13px;line-height:1.7">${currentMatch.ai_analysis}</p>`;
+    try {
+      const axes = JSON.parse(currentMatch.axes||'[]');
+      renderAxes(axes);
+    } catch(e) {}
+  }
+
+  // Events
+  const events = await api(`/api/matches/${id}/events`) || [];
+  renderEvents(events);
+}
+
+function openAddMatch() { document.getElementById('addMatchModal').classList.add('open'); }
+
+async function saveMatch() {
+  const title = document.getElementById('mTitle').value;
+  if(!title) { showToast('⚠️ Entrez le nom de l\'adversaire'); return; }
+  await api('/api/matches', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      title, score: document.getElementById('mScore').value,
+      date: document.getElementById('mDate').value,
+      competition: document.getElementById('mComp').value,
+      possession: parseInt(document.getElementById('mPoss').value)||50, tirs:0
+    })
+  });
+  closeModal('addMatchModal');
+  await loadMatchSelector();
+  showToast('✅ Match créé !');
+}
+
+async function uploadMatchVideo(e) {
+  const file = e.target.files[0];
+  if(!file || !currentMatch) { showToast('⚠️ Sélectionnez d\'abord un match'); return; }
+  const prog = document.getElementById('uploadProgress');
+  const fill = document.getElementById('uploadProgressFill');
+  prog.style.display = 'block';
+  showToast('⬆️ Upload en cours...');
+
+  const fd = new FormData();
+  fd.append('file', file);
+
+  const xhr = new XMLHttpRequest();
+  xhr.upload.onprogress = ev => { if(ev.lengthComputable) fill.style.width = (ev.loaded/ev.total*100)+'%'; };
+  xhr.onload = async () => {
+    prog.style.display = 'none';
+    const res = JSON.parse(xhr.responseText);
+    if(res.url) {
+      document.getElementById('videoContainer').innerHTML = `<video src="${res.url}" controls style="width:100%;display:block;max-height:400px"></video>`;
+      showToast('✅ Vidéo uploadée sur le cloud !');
+      currentMatch.video_url = res.url;
+    }
+  };
+  xhr.onerror = () => { showToast('❌ Erreur upload'); prog.style.display='none'; };
+  xhr.open('POST', `${API}/api/matches/${currentMatch.id}/video`);
+  xhr.send(fd);
+}
+
+async function handleHomeUpload(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  if(!matches.length) { showToast('⚠️ Créez d\'abord un match dans "Analyse"'); return; }
+  showPage('analyse', document.querySelectorAll('nav button')[1]);
+  setTimeout(() => { document.getElementById('fileVideoAnalyse').files = e.target.files; uploadMatchVideo({target:{files:e.target.files}}); }, 300);
+}
+
+// ===== AI ANALYSIS =====
+async function runAIAnalysis() {
+  if(!currentMatch) { showToast('⚠️ Sélectionnez un match d\'abord'); return; }
+  document.getElementById('aiOutput').innerHTML = '<div style="display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px"><div class="spinner"></div> Analyse IA en cours...</div>';
+
+  const prompt = `Tu es analyste vidéo football professionnel dans une académie de haut niveau.
+Match: ${currentMatch.title}, Score: ${currentMatch.score}, Possession: ${currentMatch.possession||50}%, Tirs: ${currentMatch.tirs||0}.
+Génère une analyse tactique professionnelle.
+Format JSON strict: {"resume":"résumé de 2-3 phrases...","axes":[{"num":1,"texte":"axe concret"},{"num":2,"texte":"..."},{"num":3,"texte":"..."},{"num":4,"texte":"..."},{"num":5,"texte":"..."}]}
+Réponds UNIQUEMENT avec le JSON.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const text = data.content.find(c=>c.type==='text')?.text||'{}';
+    const clean = text.replace(/```json|```/g,'').trim();
+    const result = JSON.parse(clean);
+    document.getElementById('aiOutput').innerHTML = `<p style="font-size:13px;line-height:1.7">${result.resume}</p>`;
+    renderAxes(result.axes);
+    await api(`/api/matches/${currentMatch.id}/analysis`, {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ai_analysis:result.resume, axes:JSON.stringify(result.axes)})
+    });
+    showToast('✅ Analyse sauvegardée !');
+  } catch(e) {
+    document.getElementById('aiOutput').innerHTML = '<p style="font-size:13px;color:var(--muted)">Erreur IA — vérifiez votre connexion.</p>';
+  }
+}
+
+function renderAxes(axes) {
+  document.getElementById('axesCount').textContent = axes.length;
+  document.getElementById('axesList').innerHTML = axes.map(a => `
+    <div class="axe-item"><span class="axe-num">0${a.num}</span><span>${a.texte}</span></div>
+  `).join('') || '<span style="color:var(--muted);font-size:13px">Aucun axe.</span>';
+}
+
+async function addEvent(label, color) {
+  if(!currentMatch) { showToast('⚠️ Sélectionnez un match'); return; }
+  const min = prompt('Minute de l\'événement ?') || Math.floor(Math.random()*85)+1;
+  await api(`/api/matches/${currentMatch.id}/events`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({time_min:min+"'", label, color})
+  });
+  const events = await api(`/api/matches/${currentMatch.id}/events`) || [];
+  renderEvents(events);
+  showToast('🏷️ Événement tagué !');
+}
+
+function renderEvents(events) {
+  const list = document.getElementById('eventsList');
+  if(!events.length) { list.innerHTML = '<span style="color:var(--muted);font-size:13px">Aucun événement.</span>'; return; }
+  list.innerHTML = events.map(e => `
+    <div class="event-item">
+      <div class="event-time">${e.time_min}</div>
+      <div class="event-dot" style="background:${e.color}"></div>
+      ${e.label}
+    </div>
+  `).join('');
+}
+
+// ===== PLAYERS =====
+async function loadPlayers(filter='all') {
+  players = await api('/api/players') || [];
+  renderPlayers(filter);
+  renderProgramPlayers();
+}
+
+function renderPlayers(filter='all') {
+  const grid = document.getElementById('playersGrid');
+  const list = filter==='all' ? players : players.filter(p=>p.pos_cat===filter);
+  if(!list.length) { grid.innerHTML = '<p style="padding:0;color:var(--muted)">Aucun joueur trouvé.</p>'; return; }
+  grid.innerHTML = list.map(p => {
+    const form = JSON.parse(p.form||'["N","N","N"]');
+    return `
+    <div class="player-card" onclick="openPlayerModal(${p.id})">
+      <div class="player-card-top">
+        <div class="avatar" style="background:${p.color};color:${p.color_text}">${p.avatar}</div>
+        <div class="player-info"><h3>${p.name}</h3><span>${p.pos}</span></div>
+        <div class="player-number">#${p.num}</div>
+      </div>
+      <div class="player-stats">
+        <div class="mini-stat"><div class="mini-stat-val">${p.technique}</div><div class="mini-stat-lbl">Tech</div></div>
+        <div class="mini-stat"><div class="mini-stat-val">${p.vitesse}</div><div class="mini-stat-lbl">Vit</div></div>
+        <div class="mini-stat"><div class="mini-stat-val">${p.tactique}</div><div class="mini-stat-lbl">Tact</div></div>
+      </div>
+      <div class="player-form">
+        <span class="form-label">FORME</span>
+        ${form.map(f=>`<div class="form-dot" style="background:${f==='V'?'var(--green)':f==='N'?'var(--amber)':'var(--red)'}"></div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterPlayers(cat) {
+  ['all','att','mil','def'].forEach(c => {
+    const b = document.getElementById('f-'+c);
+    if(b){b.style.borderColor='';b.style.color='';}
+  });
+  const btn = document.getElementById('f-'+cat);
+  if(btn){btn.style.borderColor='var(--green)';btn.style.color='var(--green)';}
+  renderPlayers(cat);
+}
+
+function openPlayerModal(id) {
+  currentPlayer = players.find(p=>p.id===id);
+  if(!currentPlayer) return;
+  document.getElementById('modalPlayerName').textContent = currentPlayer.name;
+  document.getElementById('modalPlayerRole').textContent = currentPlayer.pos + ' · #' + currentPlayer.num;
+  const labels = {technique:'Technique',vitesse:'Vitesse',physique:'Physique',tactique:'Tactique',mental:'Mental',tirs:'Tirs'};
+  const keys = ['technique','vitesse','physique','tactique','mental','tirs'];
+  document.getElementById('perfBars').innerHTML = keys.map(k => {
+    const v = currentPlayer[k]||0;
+    return `<div class="perf-bar-row">
+      <span class="perf-bar-label">${labels[k]}</span>
+      <div class="perf-bar-track"><div class="perf-bar-fill" style="width:${v}%;background:${v>=80?'var(--green)':v>=65?'var(--blue)':'var(--amber)'}"></div></div>
+      <span class="perf-bar-val">${v}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('recoContainer').innerHTML = '<span style="color:var(--muted);font-size:13px">Cliquez sur "Générer" pour les recommandations IA.</span>';
+  document.getElementById('playerModal').classList.add('open');
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('#playerModal .tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-perf').style.display = tab==='perf'?'block':'none';
+  document.getElementById('tab-reco').style.display = tab==='reco'?'block':'none';
+}
+
+async function generatePlayerReco() {
+  if(!currentPlayer) return;
+  switchTab('reco', document.querySelectorAll('#playerModal .tab-btn')[1]);
+  document.querySelectorAll('#playerModal .tab-btn').forEach((b,i)=>b.classList.toggle('active',i===1));
+  document.getElementById('recoContainer').innerHTML = '<div style="display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px"><div class="spinner"></div> Analyse IA...</div>';
+
+  const p = currentPlayer;
+  const prompt = `Analyste football professionnel. Joueur: ${p.name}, Poste: ${p.pos}.
+Stats/100 — Technique:${p.technique}, Vitesse:${p.vitesse}, Physique:${p.physique}, Tactique:${p.tactique}, Mental:${p.mental}, Tirs:${p.tirs}.
+Notes: "${p.notes||''}".
+Génère 5 recommandations courtes. JSON uniquement:
+[{"type":"improve","text":"..."},{"type":"strength","text":"..."},{"type":"maintain","text":"..."}...]
+Types: improve=à améliorer, maintain=à maintenir, strength=point fort.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const text = data.content.find(c=>c.type==='text')?.text||'[]';
+    const recos = JSON.parse(text.replace(/```json|```/g,'').trim());
+    document.getElementById('recoContainer').innerHTML = recos.map(r=>`
+      <div class="reco-tag ${r.type}">${r.type==='improve'?'🔧':r.type==='maintain'?'⚡':'✅'} ${r.text}</div>
+    `).join('');
+  } catch(e) {
+    document.getElementById('recoContainer').innerHTML = '<p style="color:var(--muted);font-size:13px">Erreur IA.</p>';
+  }
+}
+
+function openAddPlayer() { document.getElementById('addPlayerModal').classList.add('open'); }
+
+async function saveNewPlayer() {
+  const name = document.getElementById('newName').value;
+  if(!name) { showToast('⚠️ Entrez un nom'); return; }
+  const pos = document.getElementById('newPos').value;
+  const posCat = pos.includes('Milieu')?'mil':pos.includes('Avant')||pos.includes('Ailier')?'att':'def';
+  await api('/api/players', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({name, pos, pos_cat:posCat, num:parseInt(document.getElementById('newNum').value)||99, notes:document.getElementById('newNotes').value})
+  });
+  closeModal('addPlayerModal');
+  await loadPlayers();
+  showToast('✅ Joueur ajouté !');
+}
+
+// ===== PROGRAM =====
+async function loadProgramPage() {
+  if(!players.length) players = await api('/api/players') || [];
+  renderProgramPlayers();
+}
+
+function renderProgramPlayers() {
+  const list = document.getElementById('programPlayerList');
+  if(!list) return;
+  list.innerHTML = players.map(p => `
+    <div class="player-list-item" id="plist-${p.id}" onclick="selectProgramPlayer(${p.id})">
+      <div class="avatar-sm" style="background:${p.color};color:${p.color_text}">${p.avatar}</div>
+      ${p.name}
+    </div>
+  `).join('');
+}
+
+function selectProgramPlayer(id) {
+  selectedProgramPlayer = players.find(p=>p.id===id);
+  document.querySelectorAll('[id^="plist-"]').forEach(el=>el.classList.remove('active'));
+  document.getElementById('plist-'+id)?.classList.add('active');
+  document.getElementById('programMain').innerHTML = `
+    <div class="generate-box">
+      <div style="font-size:40px;margin-bottom:10px">🤖</div>
+      <h3>${selectedProgramPlayer.name}</h3>
+      <p>${selectedProgramPlayer.pos} · Programme personnalisé basé sur ses stats</p>
+      <button class="btn btn-primary" style="margin-top:16px" onclick="generateProgram()">⚡ Générer le programme IA</button>
+    </div>
+  `;
+}
+
+async function generateProgram() {
+  if(!selectedProgramPlayer) return;
+  document.getElementById('programMain').innerHTML = '<div class="loading-row" style="padding:40px;justify-content:center"><div class="spinner" style="width:32px;height:32px;border-width:3px"></div><span>Génération du programme IA...</span></div>';
+  const p = selectedProgramPlayer;
+  const prompt = `Préparateur physique et entraîneur dans une académie football.
+Joueur: ${p.name}, Poste: ${p.pos}.
+Stats: Technique:${p.technique}/100, Vitesse:${p.vitesse}/100, Physique:${p.physique}/100, Tactique:${p.tactique}/100.
+Notes: "${p.notes||''}".
+Programme 7 jours personnalisé. JSON uniquement:
+{"days":[{"day":"LUN","name":"Lundi","type":"physical","tag":"Physique","items":["exercice 1","exercice 2","exercice 3"]},...]}}
+7 jours, types: physical/tactical/technical/rest, tags correspondants.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const text = data.content.find(c=>c.type==='text')?.text||'{}';
+    const prog = JSON.parse(text.replace(/```json|```/g,'').trim());
+    renderWeekProgram(prog.days, p);
+    showToast('✅ Programme généré !');
+  } catch(e) {
+    showToast('❌ Erreur IA'); 
+  }
+}
+
+function renderWeekProgram(days, player) {
+  const tc = {physical:'tag-physical',tactical:'tag-tactical',technical:'tag-technical',rest:'tag-rest'};
+  document.getElementById('programMain').innerHTML = `
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px;display:flex;align-items:center;justify-content:space-between">
+      <div><h2 style="font-size:20px;font-weight:700">${player.name}</h2><span style="color:var(--muted);font-size:13px">${player.pos} · Programme semaine</span></div>
+      <button class="btn btn-secondary" onclick="generateProgram()">🔄 Régénérer</button>
+    </div>
+    <div class="week-grid">
+      ${days.map(d=>`
+        <div class="day-card ${d.type==='rest'?'':'has-session'}">
+          <div class="day-header"><div class="day-name">${d.day}</div><div class="day-num">${(d.name||'').slice(0,3)}</div></div>
+          <div class="day-body">
+            <div class="session-tag ${tc[d.type]||'tag-rest'}">${d.tag}</div>
+            <div class="session-items">${(d.items||[]).map(i=>`<div>• ${i}</div>`).join('')}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="showToast('📄 Export PDF en cours...')">📄 Exporter PDF</button>
+      <button class="btn btn-secondary" onclick="showToast('📱 Programme envoyé au joueur')">📱 Envoyer au joueur</button>
+    </div>
+  `;
+}
+
+// ===== SEQUENCES =====
+async function loadSequences() {
+  const seqs = await api('/api/sequences') || [];
+  const list = document.getElementById('sequencesList');
+  const catColors = {'Phase offensive':'var(--green)','Phase défensive':'var(--blue)','Erreur à corriger':'var(--red)','Phase arrêtée':'var(--amber)','Bonne action':'var(--green)','Transition':'var(--blue)'};
+  if(!seqs.length) { list.innerHTML = '<p style="padding:0 32px;color:var(--muted)">Aucune séquence. Créez votre premier clip !</p>'; return; }
+  list.innerHTML = seqs.map(s => {
+    const col = catColors[s.category]||'var(--blue)';
+    const icon = s.category?.includes('offensive')||s.category?.includes('action')?'⚽':s.category?.includes('défensive')?'🛡️':s.category?.includes('Erreur')?'⚠️':'📌';
+    return `
+    <div class="sequence-card">
+      <div class="seq-thumb">${icon}</div>
+      <div class="seq-info"><h4>${s.title}</h4><p>${s.start_time} → ${s.end_time} · ${s.comment||''}</p></div>
+      <div class="seq-meta">
+        <div class="seq-badge" style="background:${col}20;color:${col};border:1px solid ${col}">${s.category}</div>
+        <button class="btn btn-secondary" style="padding:5px 10px;font-size:12px" onclick="showToast('▶ Lecture...')">▶ Lire</button>
+        <button class="btn btn-secondary" style="padding:5px 10px;font-size:12px" onclick="showToast('📊 Présentation lancée')">📊 Présenter</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openNewSequence() { document.getElementById('seqModal').classList.add('open'); }
+
+async function saveSequence() {
+  const title = document.getElementById('seqTitle').value;
+  if(!title) { showToast('⚠️ Entrez un titre'); return; }
+  await api('/api/sequences', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      match_id: currentMatch?.id||1, title,
+      category: document.getElementById('seqCat').value,
+      start_time: document.getElementById('seqStart').value||'0:00',
+      end_time: document.getElementById('seqEnd').value||'0:30',
+      comment: document.getElementById('seqComment').value
+    })
+  });
+  closeModal('seqModal');
+  await loadSequences();
+  showToast('✅ Séquence créée !');
+}
+
+// ===== UTILS =====
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// Drag & drop
+const dz = document.getElementById('dropZone');
+if(dz) {
+  dz.addEventListener('dragover', e=>{e.preventDefault();dz.classList.add('drag-over');});
+  dz.addEventListener('dragleave', ()=>dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e=>{e.preventDefault();dz.classList.remove('drag-over');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('video/')){handleHomeUpload({target:{files:[f]}});}});
+}
+
+// Init
+loadDashboard();
+loadPlayers();
+</script>
+</body>
+</html>
